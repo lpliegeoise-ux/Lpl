@@ -175,7 +175,18 @@ const ranks = {
 function findCard(spoken) {
   const s = normalize(spoken);
 
-  // Recherche directe.
+  // IMPORTANT : les chiffres annoncés par le spectateur sont les codes
+  // du fichier Mots clé.txt. On cherche donc d'abord le code exact.
+  const numbers = s.match(/\b\d{2}\b/g);
+  if (numbers) {
+    for (const code of numbers) {
+      for (const key of Object.keys(cards)) {
+        if (cards[key][3] === code) return [key, cards[key]];
+      }
+    }
+  }
+
+  // Recherche directe par nom de carte.
   if (cards[s]) return [s, cards[s]];
 
   // Recherche tolérante par mots-clés.
@@ -192,7 +203,7 @@ function findCard(spoken) {
     if (cards[key]) return [key, cards[key]];
   }
 
-  // Recherche par inclusion pour les formulations comme
+  // Recherche par inclusion pour des formulations comme
   // "c'est le quatre de carreau".
   for (const key of Object.keys(cards)) {
     const parts = key.split(" ");
