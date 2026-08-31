@@ -168,22 +168,17 @@
   }
   .overlay.show { opacity: 1; pointer-events: all; }
   .overlay-card {
-    background: #fdfdfd;
+    background: transparent;
     border-radius: 20px;
     width: min(78vw, 340px);
     aspect-ratio: 5/7.2;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 24px;
     box-shadow: 0 20px 60px rgba(0,0,0,0.6);
     transform: scale(0.85);
     transition: transform .3s cubic-bezier(.34,1.56,.64,1);
+    overflow: hidden;
   }
   .overlay.show .overlay-card { transform: scale(1); }
-  .corner { font-size: 2.2rem; font-weight: 700; line-height: 1; }
-  .corner.bottom { align-self: flex-end; transform: rotate(180deg); }
-  .center-suit { font-size: 7rem; text-align: center; }
+  .overlay-card svg { display: block; width: 100%; height: 100%; }
   .overlay-tap { position: absolute; bottom: 40px; color: #777; font-size: 0.85rem; }
 
   select { -webkit-appearance: none; appearance: none; }
@@ -219,11 +214,7 @@
 </div>
 
 <div class="overlay" id="overlay">
-  <div class="overlay-card" id="overlayCard">
-    <div class="corner" id="cornerTop"></div>
-    <div class="center-suit" id="centerSuit"></div>
-    <div class="corner bottom" id="cornerBottom"></div>
-  </div>
+  <div class="overlay-card" id="overlayCard"></div>
   <div class="overlay-tap">touche pour fermer</div>
 </div>
 
@@ -251,9 +242,6 @@ const dot = document.getElementById('dot');
 const statusText = document.getElementById('statusText');
 const heardText = document.getElementById('heardText');
 const overlay = document.getElementById('overlay');
-const cornerTop = document.getElementById('cornerTop');
-const cornerBottom = document.getElementById('cornerBottom');
-const centerSuit = document.getElementById('centerSuit');
 
 const collapsedSuits = new Set();
 
@@ -331,13 +319,99 @@ function renderList() {
 searchInput.oninput = renderList;
 renderList();
 
+const overlayCardEl = document.getElementById('overlayCard');
+
+// Positions des pions pour les cartes numérales (colonne -1=gauche, 0=centre, 1=droite ; fraction verticale ; flip=retourné)
+const PIP_LAYOUTS = {
+  '2':  [[0,0.16,0],[0,0.84,1]],
+  '3':  [[0,0.16,0],[0,0.5,0],[0,0.84,1]],
+  '4':  [[-1,0.16,0],[1,0.16,0],[-1,0.84,1],[1,0.84,1]],
+  '5':  [[-1,0.16,0],[1,0.16,0],[0,0.5,0],[-1,0.84,1],[1,0.84,1]],
+  '6':  [[-1,0.16,0],[1,0.16,0],[-1,0.5,0],[1,0.5,0],[-1,0.84,1],[1,0.84,1]],
+  '7':  [[-1,0.14,0],[1,0.14,0],[0,0.3,0],[-1,0.5,0],[1,0.5,0],[-1,0.86,1],[1,0.86,1]],
+  '8':  [[-1,0.13,0],[1,0.13,0],[0,0.28,0],[-1,0.5,0],[1,0.5,0],[0,0.72,1],[-1,0.87,1],[1,0.87,1]],
+  '9':  [[-1,0.12,0],[1,0.12,0],[-1,0.32,0],[1,0.32,0],[0,0.5,0],[-1,0.68,1],[1,0.68,1],[-1,0.88,1],[1,0.88,1]],
+  '10': [[-1,0.1,0],[1,0.1,0],[-1,0.27,0],[1,0.27,0],[0,0.19,0],[-1,0.73,1],[1,0.73,1],[-1,0.9,1],[1,0.9,1],[0,0.81,1]],
+};
+
+function pipMarkup(rank, suitKey, color) {
+  const layout = PIP_LAYOUTS[rank] || [];
+  return layout.map(([xPos, yFrac, flip]) => {
+    const x = 50 + xPos * 22;
+    const y = 16 + yFrac * 108;
+    const rot = flip ? 180 : 0;
+    return `<text x="${x}" y="${y}" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="${color}" transform="rotate(${rot} ${x} ${y})">${suitKey}</text>`;
+  }).join('');
+}
+
+function crownForRank(rank, color) {
+  if (rank === 'R') {
+    return `<path d="M40,27 L43,18 L46.5,25 L50,16 L53.5,25 L57,18 L60,27 Z" fill="${color}"/>
+            <line x1="50" y1="16" x2="50" y2="11" stroke="${color}" stroke-width="1.3"/>
+            <line x1="47.5" y1="12.5" x2="52.5" y2="12.5" stroke="${color}" stroke-width="1.3"/>
+            <circle cx="50" cy="34" r="2" fill="none" stroke="${color}" stroke-width="0.8"/>`;
+  } else if (rank === 'D') {
+    return `<path d="M41,26 L44.5,17 L50,24 L55.5,17 L59,26 Z" fill="${color}"/>
+            <circle cx="50" cy="15" r="1.6" fill="${color}"/>
+            <path d="M40,30 Q35,38 38,48" fill="none" stroke="${color}" stroke-width="1"/>
+            <path d="M60,30 Q65,38 62,48" fill="none" stroke="${color}" stroke-width="1"/>`;
+  } else {
+    return `<path d="M41,27 Q50,17 59,27" fill="none" stroke="${color}" stroke-width="1.4"/>
+            <line x1="50" y1="21" x2="55" y2="12" stroke="${color}" stroke-width="1.2"/>
+            <circle cx="55" cy="11" r="1.3" fill="${color}"/>`;
+  }
+}
+
+function faceFigureMarkup(rank, suitKey, color) {
+  const crown = crownForRank(rank, color);
+  const figure = `
+    <path d="M33,74 Q33,50 40,44 Q45,40 50,40 Q55,40 60,44 Q67,50 67,74 Z" fill="${color}" opacity="0.12" stroke="${color}" stroke-width="1"/>
+    <path d="M40,58 L37,74 M60,58 L63,74" stroke="${color}" stroke-width="1" opacity="0.5"/>
+    <circle cx="50" cy="35" r="9.5" fill="#f6e6cf" stroke="${color}" stroke-width="1.2"/>
+    ${crown}
+    <path d="M46,37 Q50,40 54,37" stroke="${color}" stroke-width="0.8" fill="none"/>
+    <circle cx="46.5" cy="34" r="0.8" fill="${color}"/>
+    <circle cx="53.5" cy="34" r="0.8" fill="${color}"/>
+    <text x="30" y="68" font-size="9" fill="${color}">${suitKey}</text>
+    <text x="65" y="68" font-size="9" fill="${color}">${suitKey}</text>
+  `;
+  return `
+    <g>${figure}</g>
+    <g transform="rotate(180 50 70)">${figure}</g>
+  `;
+}
+
+function buildCardSVG(rank, suitKey) {
+  const suitInfo = SUITS.find(s => s.key === suitKey);
+  const color = suitInfo.color;
+  const isFace = ['V', 'D', 'R'].includes(rank);
+  const isAce = rank === 'A';
+
+  let body = '';
+  if (isAce) {
+    body = `<text x="50" y="78" font-size="30" text-anchor="middle" fill="${color}">${suitKey}</text>`;
+  } else if (isFace) {
+    body = faceFigureMarkup(rank, suitKey, color);
+  } else {
+    body = pipMarkup(rank, suitKey, color);
+  }
+
+  const corner = `
+    <text x="7" y="15" font-size="11" font-weight="700" fill="${color}">${rank}</text>
+    <text x="7" y="25" font-size="10" fill="${color}">${suitKey}</text>
+  `;
+
+  return `
+  <svg viewBox="0 0 100 140" xmlns="http://www.w3.org/2000/svg">
+    <rect x="1" y="1" width="98" height="138" rx="6" fill="#fdfdfd" stroke="#ccc" stroke-width="0.6"/>
+    ${corner}
+    <g transform="rotate(180 50 70)">${corner}</g>
+    ${body}
+  </svg>`;
+}
+
 function showCard(rank, suit) {
-  const suitInfo = SUITS.find(s => s.key === suit);
-  const color = suitInfo ? suitInfo.color : "#1a1a1a";
-  cornerTop.textContent = rank + " " + suit;
-  cornerBottom.textContent = rank + " " + suit;
-  centerSuit.textContent = suit;
-  [cornerTop, cornerBottom, centerSuit].forEach(el => el.style.color = color);
+  overlayCardEl.innerHTML = buildCardSVG(rank, suit);
   overlay.classList.add('show');
 }
 
