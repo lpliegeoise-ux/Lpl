@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tour de Magie Vocal</title>
+<style>
+  :root {
+    --bg: #0f1115;
+    --panel: #1a1d24;
+    --accent: #d4af37;
+    --accent-soft: #f0d98c;
+    --text: #eee;
+    --muted: #999;
+    --red: #c0392b;
+    --black: #1a1a1a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  .app { max-width: 640px; margin: 0 auto; padding: 20px 16px 60px; }
+  h1 {
+    font-size: 1.4rem;
+    text-align: center;
+    margin: 8px 0 4px;
+    color: var(--accent-soft);
+    letter-spacing: 0.5px;
+  }
+  .subtitle { text-align: center; color: var(--muted); font-size: 0.85rem; margin-bottom: 20px; }
+
+  .status-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--panel);
+    border-radius: 12px;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    border: 1px solid #2a2e38;
+  }
+  .dot { width: 12px; height: 12px; border-radius: 50%; background: #555; flex-shrink: 0; transition: all .2s; }
+  .dot.listening { background: #2ecc71; box-shadow: 0 0 10px #2ecc71; animation: pulse 1.2s infinite; }
+  .dot.error { background: var(--red); }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+  .status-text { flex: 1; font-size: 0.9rem; }
+  .heard { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+  button {
+    font-family: inherit;
+    border: none;
+    border-radius: 10px;
+    padding: 12px 18px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform .1s, opacity .2s;
+  }
+  button:active { transform: scale(0.97); }
+  .voice-input {
+    width: 100%;
+    background: var(--panel);
+    border: 2px solid var(--accent);
+    color: var(--text);
+    border-radius: 12px;
+    padding: 16px;
+    font-size: 1rem;
+    font-family: inherit;
+    margin-bottom: 4px;
+  }
+  .voice-input:focus { outline: none; border-color: var(--accent-soft); }
+
+  .section-title {
+    font-size: 0.85rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin: 20px 0 10px;
+  }
+
+  .card-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--panel);
+    border: 1px solid #2a2e38;
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 8px;
+  }
+  .card-row input, .card-row select {
+    background: #11141a;
+    border: 1px solid #2a2e38;
+    color: var(--text);
+    border-radius: 6px;
+    padding: 8px;
+    font-size: 0.9rem;
+    font-family: inherit;
+  }
+  .card-row input[type="text"] { flex: 1.3; min-width: 0; }
+  .card-row select.rank { flex: 1; }
+  .card-row select.suit { flex: 0.9; }
+  .remove-btn {
+    background: transparent;
+    color: var(--muted);
+    padding: 6px 10px;
+    font-size: 1.1rem;
+  }
+  .search-input {
+    width: 100%;
+    background: var(--panel);
+    border: 1px solid #2a2e38;
+    color: var(--text);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 0.9rem;
+    font-family: inherit;
+    margin-bottom: 8px;
+  }
+  .progress {
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-bottom: 12px;
+  }
+  .suit-group { margin-bottom: 18px; }
+  .suit-header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.95rem;
+    font-weight: 700;
+    padding: 8px 4px;
+    color: var(--accent-soft);
+    cursor: pointer;
+    user-select: none;
+  }
+  .suit-header .chev { transition: transform .2s; color: var(--muted); font-size: 0.8rem; }
+  .suit-header.collapsed .chev { transform: rotate(-90deg); }
+  .suit-body { display: block; }
+  .suit-body.collapsed { display: none; }
+  .card-row .rank-label {
+    flex: 0 0 32px;
+    text-align: center;
+    font-weight: 700;
+    font-size: 0.9rem;
+    color: var(--muted);
+  }
+  .card-row.filled { border-color: #3a5a3a; }
+
+  .hint { font-size: 0.78rem; color: var(--muted); margin-top: 14px; line-height: 1.5; }
+
+  /* Fullscreen card overlay */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at center, #1c1f26 0%, #05060a 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 999;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .25s ease;
+  }
+  .overlay.show { opacity: 1; pointer-events: all; }
+  .overlay-card {
+    background: #fdfdfd;
+    border-radius: 20px;
+    width: min(78vw, 340px);
+    aspect-ratio: 5/7.2;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 24px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
+    transform: scale(0.85);
+    transition: transform .3s cubic-bezier(.34,1.56,.64,1);
+  }
+  .overlay.show .overlay-card { transform: scale(1); }
+  .corner { font-size: 2.2rem; font-weight: 700; line-height: 1; }
+  .corner.bottom { align-self: flex-end; transform: rotate(180deg); }
+  .center-suit { font-size: 7rem; text-align: center; }
+  .overlay-tap { position: absolute; bottom: 40px; color: #777; font-size: 0.85rem; }
+
+  select { -webkit-appearance: none; appearance: none; }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <h1>🎩 Tour de Magie Vocal</h1>
+  <p class="subtitle">Associe un mot-clé à une carte, puis lance l'écoute.</p>
+
+  <div class="status-bar">
+    <div class="dot" id="dot"></div>
+    <div style="flex:1">
+      <div class="status-text" id="statusText">Écoute arrêtée</div>
+      <div class="heard" id="heardText"></div>
+    </div>
+  </div>
+
+  <button class="btn-main" id="toggleBtn">▶ Démarrer l'écoute</button>
+
+  <div class="section-title">Mots-clés → 52 cartes</div>
+  <input type="text" id="searchInput" placeholder="🔎 Filtrer (ex: cœur, R, mot-clé…)" class="search-input">
+  <div class="progress" id="progress"></div>
+  <div id="cardList"></div>
+
+  <p class="hint">
+    Astuce : choisis des mots-clés discrets à glisser dans une phrase normale
+    ("le soleil brillait sur la table" → mot-clé "soleil"). Un mot-clé par carte, sans doublon.
+    Le micro écoute en continu ; dès qu'un mot-clé est prononcé, la carte s'affiche en plein écran.
+    Touche l'écran pour la faire disparaître.
+  </p>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="overlay-card" id="overlayCard">
+    <div class="corner" id="cornerTop"></div>
+    <div class="center-suit" id="centerSuit"></div>
+    <div class="corner bottom" id="cornerBottom"></div>
+  </div>
+  <div class="overlay-tap">touche pour fermer</div>
+</div>
+
+<script>
+const RANKS = ["A","2","3","4","5","6","7","8","9","10","V","D","R"];
+const SUITS = [
+  { key: "♠", label: "Pique ♠", color: "#1a1a1a" },
+  { key: "♥", label: "Cœur ♥", color: "#c0392b" },
+  { key: "♦", label: "Carreau ♦", color: "#c0392b" },
+  { key: "♣", label: "Trèfle ♣", color: "#1a1a1a" },
+];
+
+let associations = [];
+SUITS.forEach(s => {
+  RANKS.forEach(r => {
+    associations.push({ keyword: "", rank: r, suit: s.key });
+  });
+});
+
+const cardList = document.getElementById('cardList');
+const searchInput = document.getElementById('searchInput');
+const progress = document.getElementById('progress');
+const toggleBtn = document.getElementById('toggleBtn');
+const dot = document.getElementById('dot');
+const statusText = document.getElementById('statusText');
+const heardText = document.getElementById('heardText');
+const overlay = document.getElementById('overlay');
+const cornerTop = document.getElementById('cornerTop');
+const cornerBottom = document.getElementById('cornerBottom');
+const centerSuit = document.getElementById('centerSuit');
+
+const collapsedSuits = new Set();
+
+function normalize(s) {
+  return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+}
+
+function updateProgress() {
+  const filled = associations.filter(a => a.keyword.trim() !== "").length;
+  progress.textContent = `${filled} / 52 mots-clés définis`;
+}
+
+function renderList() {
+  cardList.innerHTML = "";
+  updateProgress();
+  const query = normalize(searchInput.value);
+
+  SUITS.forEach(s => {
+    const groupItems = associations
+      .map((a, i) => ({ a, i }))
+      .filter(({ a }) => a.suit === s.key)
+      .filter(({ a }) => {
+        if (!query) return true;
+        const label = normalize(a.rank + " " + s.label + " " + a.keyword);
+        return label.includes(query);
+      });
+
+    if (groupItems.length === 0) return;
+
+    const group = document.createElement('div');
+    group.className = 'suit-group';
+
+    const header = document.createElement('div');
+    header.className = 'suit-header' + (collapsedSuits.has(s.key) ? ' collapsed' : '');
+    header.style.color = s.color === '#1a1a1a' ? 'var(--accent-soft)' : '#e08b8b';
+    header.innerHTML = `<span class="chev">▾</span> ${s.label} <span style="color:var(--muted);font-weight:400;font-size:0.8rem;">(${groupItems.length})</span>`;
+    header.onclick = () => {
+      if (collapsedSuits.has(s.key)) collapsedSuits.delete(s.key);
+      else collapsedSuits.add(s.key);
+      renderList();
+    };
+    group.appendChild(header);
+
+    const body = document.createElement('div');
+    body.className = 'suit-body' + (collapsedSuits.has(s.key) ? ' collapsed' : '');
+
+    groupItems.forEach(({ a, i }) => {
+      const row = document.createElement('div');
+      row.className = 'card-row' + (a.keyword.trim() ? ' filled' : '');
+
+      const label = document.createElement('div');
+      label.className = 'rank-label';
+      label.textContent = a.rank;
+      label.style.color = s.color === '#1a1a1a' ? '#ccc' : '#e08b8b';
+
+      const kwInput = document.createElement('input');
+      kwInput.type = 'text';
+      kwInput.placeholder = 'mot-clé';
+      kwInput.value = a.keyword;
+      kwInput.oninput = () => {
+        associations[i].keyword = kwInput.value;
+        row.classList.toggle('filled', kwInput.value.trim() !== "");
+        updateProgress();
+      };
+
+      row.append(label, kwInput);
+      body.appendChild(row);
+    });
+
+    group.appendChild(body);
+    cardList.appendChild(group);
+  });
+}
+
+searchInput.oninput = renderList;
+renderList();
+
+function showCard(rank, suit) {
+  const suitInfo = SUITS.find(s => s.key === suit);
+  const color = suitInfo ? suitInfo.color : "#1a1a1a";
+  cornerTop.textContent = rank + " " + suit;
+  cornerBottom.textContent = rank + " " + suit;
+  centerSuit.textContent = suit;
+  [cornerTop, cornerBottom, centerSuit].forEach(el => el.style.color = color);
+  overlay.classList.add('show');
+}
+
+overlay.onclick = () => overlay.classList.remove('show');
+
+// --- Reconnaissance vocale automatique (SpeechRecognition) ---
+let recognition = null;
+let listening = false;
+let shouldRestart = false;
+
+const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+function setStatus(text, mode) {
+  statusText.textContent = text;
+  dot.className = 'dot' + (mode ? ' ' + mode : '');
+}
+
+function handleTranscript(transcript) {
+  heardText.textContent = "Entendu : " + transcript;
+  const norm = normalize(transcript);
+  for (const a of associations) {
+    const kw = normalize(a.keyword);
+    if (kw && norm.includes(kw)) {
+      showCard(a.rank, a.suit);
+      break;
+    }
+  }
+}
+
+function initRecognition() {
+  recognition = new SpeechRecognitionAPI();
+  recognition.lang = 'fr-FR';
+  recognition.continuous = true;
+  recognition.interimResults = true;
+
+  recognition.onresult = (event) => {
+    let finalTranscript = '';
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      finalTranscript += event.results[i][0].transcript + ' ';
+    }
+    handleTranscript(finalTranscript);
+  };
+
+  recognition.onerror = (event) => {
+    if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
+      setStatus("Micro refusé — autorise l'accès au micro", 'error');
+      shouldRestart = false;
+      listening = false;
+      toggleBtn.textContent = "▶ Démarrer l'écoute";
+      toggleBtn.classList.remove('on');
+    } else if (event.error === 'no-speech') {
+      // ignore, redémarrage automatique via onend
+    } else if (event.error === 'aborted') {
+      // ignore, généralement provoqué par un stop() volontaire
+    } else {
+      setStatus("Erreur : " + event.error, 'error');
+    }
+  };
+
+  recognition.onend = () => {
+    if (shouldRestart) {
+      // Petit délai pour éviter les conflits de démarrage sur certains navigateurs
+      setTimeout(() => {
+        if (shouldRestart) {
+          try { recognition.start(); } catch (e) { /* déjà démarré, on ignore */ }
+        }
+      }, 150);
+    } else {
+      setStatus("Écoute arrêtée");
+    }
+  };
+}
+
+toggleBtn.onclick = () => {
+  if (!SpeechRecognitionAPI) {
+    setStatus("Reconnaissance vocale non supportée sur ce navigateur", 'error');
+    return;
+  }
+  if (!listening) {
+    if (!recognition) initRecognition();
+    shouldRestart = true;
+    listening = true;
+    toggleBtn.textContent = "■ Arrêter l'écoute";
+    toggleBtn.classList.add('on');
+    try {
+      recognition.start();
+      setStatus("Écoute en cours…", 'listening');
+    } catch (e) {
+      if (e.name === 'InvalidStateError' || (e.message && e.message.includes('already started'))) {
+        setStatus("Écoute en cours…", 'listening');
+      } else {
+        setStatus("Impossible de démarrer : " + e.message, 'error');
+        listening = false;
+        shouldRestart = false;
+        toggleBtn.textContent = "▶ Démarrer l'écoute";
+        toggleBtn.classList.remove('on');
+      }
+    }
+  } else {
+    shouldRestart = false;
+    listening = false;
+    try { recognition.stop(); } catch (e) {}
+    setStatus("Écoute arrêtée");
+    toggleBtn.textContent = "▶ Démarrer l'écoute";
+    toggleBtn.classList.remove('on');
+  }
+};
+
+if (!SpeechRecognitionAPI) {
+  setStatus("Reconnaissance vocale non supportée sur ce navigateur", 'error');
+  toggleBtn.disabled = true;
+  toggleBtn.style.opacity = 0.5;
+}
+</script>
+
+</body>
+</html>
