@@ -3,511 +3,288 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tour de Magie Vocal</title>
+<title>Prédiction - Cartes</title>
 <style>
-  :root {
-    --bg: #0f1115;
-    --panel: #1a1d24;
-    --accent: #d4af37;
-    --accent-soft: #f0d98c;
-    --text: #eee;
-    --muted: #999;
-    --red: #c0392b;
-    --black: #1a1a1a;
-  }
   * { box-sizing: border-box; }
-  html, body {
-    margin: 0;
-    background: #000;
-  }
   body {
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    color: var(--text);
+    margin: 0;
     min-height: 100vh;
-    background: var(--bg);
-  }
-  html:fullscreen, body:fullscreen, :fullscreen { background: #000; }
-  .app { max-width: 640px; margin: 0 auto; padding: 20px 16px 60px; }
-  h1 {
-    font-size: 1.4rem;
-    text-align: center;
-    margin: 8px 0 4px;
-    color: var(--accent-soft);
-    letter-spacing: 0.5px;
-  }
-  .subtitle { text-align: center; color: var(--muted); font-size: 0.85rem; margin-bottom: 20px; }
-
-  .status-bar {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: var(--panel);
-    border-radius: 12px;
-    padding: 14px 16px;
-    margin-bottom: 16px;
-    border: 1px solid #2a2e38;
-  }
-  .dot { width: 12px; height: 12px; border-radius: 50%; background: #555; flex-shrink: 0; transition: all .2s; }
-  .dot.listening { background: #2ecc71; box-shadow: 0 0 10px #2ecc71; animation: pulse 1.2s infinite; }
-  .dot.error { background: var(--red); }
-  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
-  .status-text { flex: 1; font-size: 0.9rem; }
-  .heard { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
-
-  button {
-    font-family: inherit;
-    border: none;
-    border-radius: 10px;
-    padding: 12px 18px;
-    font-size: 0.95rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: transform .1s, opacity .2s;
-  }
-  button:active { transform: scale(0.97); }
-  .voice-input {
-    width: 100%;
-    background: var(--panel);
-    border: 2px solid var(--accent);
-    color: var(--text);
-    border-radius: 12px;
-    padding: 16px;
-    font-size: 1rem;
-    font-family: inherit;
-    margin-bottom: 4px;
-  }
-  .voice-input:focus { outline: none; border-color: var(--accent-soft); }
-
-  .section-title {
-    font-size: 0.85rem;
-    text-transform: uppercase;
-    letter-spacing: 1px;
-    color: var(--muted);
-    margin: 20px 0 10px;
-  }
-
-  .card-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    background: var(--panel);
-    border: 1px solid #2a2e38;
-    border-radius: 10px;
-    padding: 10px 12px;
-    margin-bottom: 8px;
-  }
-  .card-row input, .card-row select {
-    background: #11141a;
-    border: 1px solid #2a2e38;
-    color: var(--text);
-    border-radius: 6px;
-    padding: 8px;
-    font-size: 0.9rem;
-    font-family: inherit;
-  }
-  .card-row input[type="text"] { flex: 1.3; min-width: 0; }
-  .card-row select.rank { flex: 1; }
-  .card-row select.suit { flex: 0.9; }
-  .remove-btn {
-    background: transparent;
-    color: var(--muted);
-    padding: 6px 10px;
-    font-size: 1.1rem;
-  }
-  .search-input {
-    width: 100%;
-    background: var(--panel);
-    border: 1px solid #2a2e38;
-    color: var(--text);
-    border-radius: 10px;
-    padding: 12px 14px;
-    font-size: 0.9rem;
-    font-family: inherit;
-    margin-bottom: 8px;
-  }
-  .progress {
-    font-size: 0.78rem;
-    color: var(--muted);
-    margin-bottom: 12px;
-  }
-  .suit-group { margin-bottom: 18px; }
-  .suit-header {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.95rem;
-    font-weight: 700;
-    padding: 8px 4px;
-    color: var(--accent-soft);
-    cursor: pointer;
-    user-select: none;
-  }
-  .suit-header .chev { transition: transform .2s; color: var(--muted); font-size: 0.8rem; }
-  .suit-header.collapsed .chev { transform: rotate(-90deg); }
-  .suit-body { display: block; }
-  .suit-body.collapsed { display: none; }
-  .card-row .rank-label {
-    flex: 0 0 32px;
-    text-align: center;
-    font-weight: 700;
-    font-size: 0.9rem;
-    color: var(--muted);
-  }
-  .card-row.filled { border-color: #3a5a3a; }
-
-  .hint { font-size: 0.78rem; color: var(--muted); margin-top: 14px; line-height: 1.5; }
-
-  /* Fullscreen card overlay */
-  .overlay {
-    position: fixed;
-    inset: 0;
-    background: radial-gradient(circle at center, #1c1f26 0%, #05060a 100%);
+    background: #000;
+    color: #fff;
+    font-family: Arial, sans-serif;
     display: flex;
     align-items: center;
     justify-content: center;
-    z-index: 999;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity .25s ease;
   }
-  .overlay.show { opacity: 1; pointer-events: all; }
-  .overlay-card {
-    background: transparent;
-    border-radius: 20px;
-    width: min(78vw, 340px);
-    aspect-ratio: 5/7.2;
-    box-shadow: 0 20px 60px rgba(0,0,0,0.6);
-    transform: scale(0.85);
-    transition: transform .3s cubic-bezier(.34,1.56,.64,1);
-    overflow: hidden;
+  #app {
+    width: 100%;
+    max-width: 520px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    text-align: center;
   }
-  .overlay.show .overlay-card { transform: scale(1); }
-  .overlay-card svg { display: block; width: 100%; height: 100%; }
-  .overlay-tap { position: absolute; bottom: 40px; color: #777; font-size: 0.85rem; }
-
-  select { -webkit-appearance: none; appearance: none; }
+  h1 { font-size: 28px; margin: 0 0 18px; }
+  #status { color: #aaa; min-height: 24px; margin-bottom: 20px; }
+  #card {
+    width: min(82vw, 330px);
+    aspect-ratio: 2.5 / 3.5;
+    background: #fff;
+    color: #111;
+    border-radius: 16px;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    box-shadow: 0 0 30px rgba(255,255,255,.18);
+    font-weight: bold;
+  }
+  #card .rank { font-size: 52px; }
+  #card .suit { font-size: 90px; line-height: 1; }
+  .red { color: #d00; }
+  button {
+    border: 0;
+    border-radius: 12px;
+    padding: 14px 22px;
+    font-size: 17px;
+    font-weight: bold;
+    cursor: pointer;
+    margin: 6px;
+  }
+  #listen { background: #fff; color: #000; }
+  #reset { background: #333; color: #fff; }
+  #debug {
+    margin-top: 18px;
+    color: #777;
+    font-size: 13px;
+    max-width: 450px;
+  }
 </style>
 </head>
 <body>
-
-<div class="app">
-  <h1>🎩 Tour de Magie Vocal</h1>
-  <p class="subtitle">Associe un mot-clé à une carte, puis lance l'écoute.</p>
-
-  <div class="status-bar">
-    <div class="dot" id="dot"></div>
-    <div style="flex:1">
-      <div class="status-text" id="statusText">Écoute arrêtée</div>
-      <div class="heard" id="heardText"></div>
-    </div>
-  </div>
-
-  <button class="btn-main" id="toggleBtn">▶ Démarrer l'écoute</button>
-
-  <div class="section-title">Mots-clés → 52 cartes</div>
-  <input type="text" id="searchInput" placeholder="🔎 Filtrer (ex: cœur, R, mot-clé…)" class="search-input">
-  <div class="progress" id="progress"></div>
-  <div id="cardList"></div>
-
-  <p class="hint">
-    Astuce : choisis des mots-clés discrets à glisser dans une phrase normale
-    ("le soleil brillait sur la table" → mot-clé "soleil"). Un mot-clé par carte, sans doublon.
-    Le micro écoute en continu ; dès qu'un mot-clé est prononcé, la carte s'affiche en plein écran.
-    Touche l'écran pour la faire disparaître.
-  </p>
-</div>
-
-<div class="overlay" id="overlay">
-  <div class="overlay-card" id="overlayCard"></div>
-  <div class="overlay-tap">touche pour fermer</div>
+<div id="app">
+  <h1>Votre carte</h1>
+  <div id="status">Appuyez sur « Écouter » puis dites le nom de la carte.</div>
+  <button id="listen">🎙️ Écouter</button>
+  <button id="reset">Réinitialiser</button>
+  <div id="card"></div>
+  <div id="debug"></div>
 </div>
 
 <script>
-const RANKS = ["A","2","3","4","5","6","7","8","9","10","V","D","R"];
-const SUITS = [
-  { key: "♠", label: "Pique ♠", color: "#1a1a1a" },
-  { key: "♥", label: "Cœur ♥", color: "#c0392b" },
-  { key: "♦", label: "Carreau ♦", color: "#c0392b" },
-  { key: "♣", label: "Trèfle ♣", color: "#1a1a1a" },
-];
+/*
+  Correspondances provenant du fichier "Mots clé.txt".
+  IMPORTANT : le fichier contient une anomalie pour Roi de Pique :
+  "Roi - 33". Elle est conservée telle quelle ici.
+*/
+const cards = {
+  "as de coeur": ["As", "♥", "red", "11"],
+  "deux de coeur": ["Deux", "♥", "red", "12"],
+  "trois de coeur": ["Trois", "♥", "red", "13"],
+  "quatre de coeur": ["Quatre", "♥", "red", "14"],
+  "cinq de coeur": ["Cinq", "♥", "red", "15"],
+  "six de coeur": ["Six", "♥", "red", "16"],
+  "sept de coeur": ["Sept", "♥", "red", "17"],
+  "huit de coeur": ["Huit", "♥", "red", "18"],
+  "neuf de coeur": ["Neuf", "♥", "red", "19"],
+  "dix de coeur": ["Dix", "♥", "red", "20"],
+  "valet de coeur": ["Valet", "♥", "red", "21"],
+  "dame de coeur": ["Dame", "♥", "red", "22"],
+  "roi de coeur": ["Roi", "♥", "red", "23"],
 
-let associations = [];
-SUITS.forEach(s => {
-  RANKS.forEach(r => {
-    associations.push({ keyword: "", rank: r, suit: s.key });
-  });
-});
+  "as de carreau": ["As", "♦", "red", "31"],
+  "deux de carreau": ["Deux", "♦", "red", "32"],
+  "trois de carreau": ["Trois", "♦", "red", "33"],
+  "quatre de carreau": ["Quatre", "♦", "red", "34"],
+  "cinq de carreau": ["Cinq", "♦", "red", "35"],
+  "six de carreau": ["Six", "♦", "red", "36"],
+  "sept de carreau": ["Sept", "♦", "red", "37"],
+  "huit de carreau": ["Huit", "♦", "red", "38"],
+  "neuf de carreau": ["Neuf", "♦", "red", "39"],
+  "dix de carreau": ["Dix", "♦", "red", "40"],
+  "valet de carreau": ["Valet", "♦", "red", "41"],
+  "dame de carreau": ["Dame", "♦", "red", "42"],
+  "roi de carreau": ["Roi", "♦", "red", "43"],
 
-const cardList = document.getElementById('cardList');
-const searchInput = document.getElementById('searchInput');
-const progress = document.getElementById('progress');
-const toggleBtn = document.getElementById('toggleBtn');
-const dot = document.getElementById('dot');
-const statusText = document.getElementById('statusText');
-const heardText = document.getElementById('heardText');
-const overlay = document.getElementById('overlay');
+  "as de trefle": ["As", "♣", "black", "51"],
+  "deux de trefle": ["Deux", "♣", "black", "52"],
+  "trois de trefle": ["Trois", "♣", "black", "53"],
+  "quatre de trefle": ["Quatre", "♣", "black", "54"],
+  "cinq de trefle": ["Cinq", "♣", "black", "55"],
+  "six de trefle": ["Six", "♣", "black", "56"],
+  "sept de trefle": ["Sept", "♣", "black", "57"],
+  "huit de trefle": ["Huit", "♣", "black", "58"],
+  "neuf de trefle": ["Neuf", "♣", "black", "59"],
+  "dix de trefle": ["Dix", "♣", "black", "60"],
+  "valet de trefle": ["Valet", "♣", "black", "61"],
+  "dame de trefle": ["Dame", "♣", "black", "62"],
+  "roi de trefle": ["Roi", "♣", "black", "63"],
 
-const collapsedSuits = new Set();
-
-function normalize(s) {
-  return s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
-}
-
-function updateProgress() {
-  const filled = associations.filter(a => a.keyword.trim() !== "").length;
-  progress.textContent = `${filled} / 52 mots-clés définis`;
-}
-
-function renderList() {
-  cardList.innerHTML = "";
-  updateProgress();
-  const query = normalize(searchInput.value);
-
-  SUITS.forEach(s => {
-    const groupItems = associations
-      .map((a, i) => ({ a, i }))
-      .filter(({ a }) => a.suit === s.key)
-      .filter(({ a }) => {
-        if (!query) return true;
-        const label = normalize(a.rank + " " + s.label + " " + a.keyword);
-        return label.includes(query);
-      });
-
-    if (groupItems.length === 0) return;
-
-    const group = document.createElement('div');
-    group.className = 'suit-group';
-
-    const header = document.createElement('div');
-    header.className = 'suit-header' + (collapsedSuits.has(s.key) ? ' collapsed' : '');
-    header.style.color = s.color === '#1a1a1a' ? 'var(--accent-soft)' : '#e08b8b';
-    header.innerHTML = `<span class="chev">▾</span> ${s.label} <span style="color:var(--muted);font-weight:400;font-size:0.8rem;">(${groupItems.length})</span>`;
-    header.onclick = () => {
-      if (collapsedSuits.has(s.key)) collapsedSuits.delete(s.key);
-      else collapsedSuits.add(s.key);
-      renderList();
-    };
-    group.appendChild(header);
-
-    const body = document.createElement('div');
-    body.className = 'suit-body' + (collapsedSuits.has(s.key) ? ' collapsed' : '');
-
-    groupItems.forEach(({ a, i }) => {
-      const row = document.createElement('div');
-      row.className = 'card-row' + (a.keyword.trim() ? ' filled' : '');
-
-      const label = document.createElement('div');
-      label.className = 'rank-label';
-      label.textContent = a.rank;
-      label.style.color = s.color === '#1a1a1a' ? '#ccc' : '#e08b8b';
-
-      const kwInput = document.createElement('input');
-      kwInput.type = 'text';
-      kwInput.placeholder = 'mot-clé';
-      kwInput.value = a.keyword;
-      kwInput.oninput = () => {
-        associations[i].keyword = kwInput.value;
-        row.classList.toggle('filled', kwInput.value.trim() !== "");
-        updateProgress();
-      };
-
-      row.append(label, kwInput);
-      body.appendChild(row);
-    });
-
-    group.appendChild(body);
-    cardList.appendChild(group);
-  });
-}
-
-searchInput.oninput = renderList;
-renderList();
-
-const overlayCardEl = document.getElementById('overlayCard');
-
-// Positions des pions pour les cartes numérales (colonne -1=gauche, 0=centre, 1=droite ; fraction verticale ; flip=retourné)
-const PIP_LAYOUTS = {
-  '2':  [[0,0.16,0],[0,0.84,1]],
-  '3':  [[0,0.16,0],[0,0.5,0],[0,0.84,1]],
-  '4':  [[-1,0.16,0],[1,0.16,0],[-1,0.84,1],[1,0.84,1]],
-  '5':  [[-1,0.16,0],[1,0.16,0],[0,0.5,0],[-1,0.84,1],[1,0.84,1]],
-  '6':  [[-1,0.16,0],[1,0.16,0],[-1,0.5,0],[1,0.5,0],[-1,0.84,1],[1,0.84,1]],
-  '7':  [[-1,0.14,0],[1,0.14,0],[0,0.3,0],[-1,0.5,0],[1,0.5,0],[-1,0.86,1],[1,0.86,1]],
-  '8':  [[-1,0.13,0],[1,0.13,0],[0,0.28,0],[-1,0.5,0],[1,0.5,0],[0,0.72,1],[-1,0.87,1],[1,0.87,1]],
-  '9':  [[-1,0.12,0],[1,0.12,0],[-1,0.32,0],[1,0.32,0],[0,0.5,0],[-1,0.68,1],[1,0.68,1],[-1,0.88,1],[1,0.88,1]],
-  '10': [[-1,0.1,0],[1,0.1,0],[-1,0.27,0],[1,0.27,0],[0,0.19,0],[-1,0.73,1],[1,0.73,1],[-1,0.9,1],[1,0.9,1],[0,0.81,1]],
+  "as de pique": ["As", "♠", "black", "71"],
+  "deux de pique": ["Deux", "♠", "black", "72"],
+  "trois de pique": ["Trois", "♠", "black", "73"],
+  "quatre de pique": ["Quatre", "♠", "black", "74"],
+  "cinq de pique": ["Cinq", "♠", "black", "75"],
+  "six de pique": ["Six", "♠", "black", "76"],
+  "sept de pique": ["Sept", "♠", "black", "77"],
+  "huit de pique": ["Huit", "♠", "black", "78"],
+  "neuf de pique": ["Neuf", "♠", "black", "79"],
+  "dix de pique": ["Dix", "♠", "black", "80"],
+  "valet de pique": ["Valet", "♠", "black", "81"],
+  "dame de pique": ["Dame", "♠", "black", "82"],
+  "roi de pique": ["Roi", "♠", "black", "33"]
 };
 
-function pipMarkup(rank, suitKey, color) {
-  const layout = PIP_LAYOUTS[rank] || [];
-  return layout.map(([xPos, yFrac, flip]) => {
-    const x = 50 + xPos * 22;
-    const y = 16 + yFrac * 108;
-    const rot = flip ? 180 : 0;
-    return `<text x="${x}" y="${y}" font-size="14" text-anchor="middle" dominant-baseline="middle" fill="${color}" transform="rotate(${rot} ${x} ${y})">${suitKey}</text>`;
-  }).join('');
+// Normalise les accents, espaces et variantes de reconnaissance vocale.
+function normalize(text) {
+  return text.toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[’']/g, " ")
+    .replace(/[-_]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
-function buildCardSVG(rank, suitKey) {
-  const suitInfo = SUITS.find(s => s.key === suitKey);
-  const color = suitInfo.color;
-  const isFace = ['V', 'D', 'R'].includes(rank);
-  const isAce = rank === 'A';
+const aliases = {
+  "coeur": "coeur", "coeurs": "coeur", "cœur": "coeur", "cœurs": "coeur",
+  "carreau": "carreau", "carreaux": "carreau",
+  "trefle": "trefle", "trefles": "trefle", "trèfle": "trefle", "trèfles": "trefle",
+  "pique": "pique", "piques": "pique"
+};
 
-  let body = '';
-  if (isAce || isFace) {
-    body = `<text x="50" y="78" font-size="30" text-anchor="middle" fill="${color}">${suitKey}</text>`;
-  } else {
-    body = pipMarkup(rank, suitKey, color);
+const ranks = {
+  "as":"as", "ace":"as",
+  "deux":"deux", "2":"deux",
+  "trois":"trois", "3":"trois",
+  "quatre":"quatre", "4":"quatre",
+  "cinq":"cinq", "5":"cinq",
+  "six":"six", "6":"six",
+  "sept":"sept", "7":"sept",
+  "huit":"huit", "8":"huit",
+  "neuf":"neuf", "9":"neuf",
+  "dix":"dix", "10":"dix",
+  "valet":"valet", "jack":"valet",
+  "dame":"dame", "queen":"dame",
+  "roi":"roi", "king":"roi"
+};
+
+function findCard(spoken) {
+  const s = normalize(spoken);
+
+  // Recherche directe.
+  if (cards[s]) return [s, cards[s]];
+
+  // Recherche tolérante par mots-clés.
+  const words = s.split(" ");
+  let rank = null, suit = null;
+
+  for (const w of words) {
+    if (ranks[w]) rank = ranks[w];
+    if (aliases[w]) suit = aliases[w];
   }
 
-  const corner = `
-    <text x="7" y="15" font-size="11" font-weight="700" fill="${color}">${rank}</text>
-    <text x="7" y="25" font-size="10" fill="${color}">${suitKey}</text>
-  `;
+  if (rank && suit) {
+    const key = rank + " de " + suit;
+    if (cards[key]) return [key, cards[key]];
+  }
 
-  return `
-  <svg viewBox="0 0 100 140" xmlns="http://www.w3.org/2000/svg">
-    <rect x="1" y="1" width="98" height="138" rx="6" fill="#fdfdfd" stroke="#ccc" stroke-width="0.6"/>
-    ${corner}
-    <g transform="rotate(180 50 70)">${corner}</g>
-    ${body}
-  </svg>`;
+  // Recherche par inclusion pour les formulations comme
+  // "c'est le quatre de carreau".
+  for (const key of Object.keys(cards)) {
+    const parts = key.split(" ");
+    if (parts.every(p => s.includes(p))) return [key, cards[key]];
+  }
+
+  return null;
 }
 
-function showCard(rank, suit) {
-  overlayCardEl.innerHTML = buildCardSVG(rank, suit);
-  overlay.classList.add('show');
+const status = document.getElementById("status");
+const cardEl = document.getElementById("card");
+const debug = document.getElementById("debug");
+const listenBtn = document.getElementById("listen");
+const resetBtn = document.getElementById("reset");
+
+function showCard(data) {
+  const [rank, suit, color] = data;
+  cardEl.className = color === "red" ? "red" : "";
+  cardEl.innerHTML = `<div class="rank">${rank}</div><div class="suit">${suit}</div>`;
+  cardEl.style.display = "flex";
+  status.textContent = "Carte détectée.";
 }
 
-overlay.onclick = () => overlay.classList.remove('show');
-
-// --- Reconnaissance vocale automatique (SpeechRecognition) ---
 let recognition = null;
-let listening = false;
-let shouldRestart = false;
 
-const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
+const SpeechRecognition =
+  window.SpeechRecognition || window.webkitSpeechRecognition;
 
-function setStatus(text, mode) {
-  statusText.textContent = text;
-  dot.className = 'dot' + (mode ? ' ' + mode : '');
-}
+if (SpeechRecognition) {
+  recognition = new SpeechRecognition();
+  recognition.lang = "fr-FR";
+  recognition.continuous = false;
+  recognition.interimResults = false;
+  recognition.maxAlternatives = 8;
 
-function handleTranscript(transcript) {
-  heardText.textContent = "Entendu : " + transcript;
-  const norm = normalize(transcript);
-  for (const a of associations) {
-    const kw = normalize(a.keyword);
-    if (kw && norm.includes(kw)) {
-      showCard(a.rank, a.suit);
-      break;
-    }
-  }
-}
-
-function initRecognition() {
-  recognition = new SpeechRecognitionAPI();
-  recognition.lang = 'fr-FR';
-  recognition.continuous = true;
-  recognition.interimResults = true;
+  recognition.onstart = () => {
+    status.textContent = "🎙️ J'écoute… dites, par exemple : « quatre de carreau ».";
+    debug.textContent = "";
+    listenBtn.disabled = true;
+  };
 
   recognition.onresult = (event) => {
-    let finalTranscript = '';
-    for (let i = event.resultIndex; i < event.results.length; i++) {
-      finalTranscript += event.results[i][0].transcript + ' ';
+    let found = null;
+    const heard = [];
+
+    for (let i = 0; i < event.results[0].length; i++) {
+      const text = event.results[0][i].transcript;
+      heard.push(text);
+      const candidate = findCard(text);
+      if (candidate) {
+        found = candidate;
+        break;
+      }
     }
-    handleTranscript(finalTranscript);
+
+    if (found) {
+      showCard(found[1]);
+      debug.textContent = "Reconnu : " + heard.join(" / ");
+    } else {
+      cardEl.style.display = "none";
+      status.textContent = "Je n'ai pas reconnu la carte. Réessayez.";
+      debug.textContent = "Entendu : " + heard.join(" / ");
+    }
   };
 
   recognition.onerror = (event) => {
-    if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-      setStatus("Micro refusé — autorise l'accès au micro", 'error');
-      shouldRestart = false;
-      listening = false;
-      toggleBtn.textContent = "▶ Démarrer l'écoute";
-      toggleBtn.classList.remove('on');
-    } else if (event.error === 'no-speech') {
-      // ignore, redémarrage automatique via onend
-    } else if (event.error === 'aborted') {
-      // ignore, généralement provoqué par un stop() volontaire
-    } else {
-      setStatus("Erreur : " + event.error, 'error');
-    }
+    status.textContent =
+      event.error === "not-allowed"
+        ? "Le microphone est refusé. Autorisez-le dans le navigateur."
+        : "Erreur du microphone : " + event.error;
+    listenBtn.disabled = false;
   };
 
   recognition.onend = () => {
-    if (shouldRestart) {
-      // Petit délai pour éviter les conflits de démarrage sur certains navigateurs
-      setTimeout(() => {
-        if (shouldRestart) {
-          try { recognition.start(); } catch (e) { /* déjà démarré, on ignore */ }
-        }
-      }, 150);
-    } else {
-      setStatus("Écoute arrêtée");
-    }
+    listenBtn.disabled = false;
   };
+
+  listenBtn.addEventListener("click", () => {
+    try { recognition.start(); }
+    catch (e) { /* évite l'erreur si le moteur est déjà actif */ }
+  });
+} else {
+  listenBtn.disabled = true;
+  status.textContent =
+    "La reconnaissance vocale n'est pas disponible dans ce navigateur.";
 }
 
-// --- Plein écran natif (masque la barre d'adresse) ---
-function requestFullscreenSafe() {
-  const el = document.documentElement;
-  const req = el.requestFullscreen || el.webkitRequestFullscreen || el.webkitRequestFullScreen;
-  if (req) {
-    try { req.call(el).catch(() => {}); } catch (e) { /* ignore */ }
-  }
-}
-function exitFullscreenSafe() {
-  const exit = document.exitFullscreen || document.webkitExitFullscreen || document.webkitCancelFullScreen;
-  if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
-    try { exit.call(document).catch(() => {}); } catch (e) { /* ignore */ }
-  }
-}
-
-toggleBtn.onclick = () => {
-  if (!SpeechRecognitionAPI) {
-    setStatus("Reconnaissance vocale non supportée sur ce navigateur", 'error');
-    return;
-  }
-  if (!listening) {
-    if (!recognition) initRecognition();
-    shouldRestart = true;
-    listening = true;
-    toggleBtn.textContent = "■ Arrêter l'écoute";
-    toggleBtn.classList.add('on');
-    requestFullscreenSafe();
-    try {
-      recognition.start();
-      setStatus("Écoute en cours…", 'listening');
-    } catch (e) {
-      if (e.name === 'InvalidStateError' || (e.message && e.message.includes('already started'))) {
-        setStatus("Écoute en cours…", 'listening');
-      } else {
-        setStatus("Impossible de démarrer : " + e.message, 'error');
-        listening = false;
-        shouldRestart = false;
-        toggleBtn.textContent = "▶ Démarrer l'écoute";
-        toggleBtn.classList.remove('on');
-      }
-    }
-  } else {
-    shouldRestart = false;
-    listening = false;
-    try { recognition.stop(); } catch (e) {}
-    setStatus("Écoute arrêtée");
-    toggleBtn.textContent = "▶ Démarrer l'écoute";
-    toggleBtn.classList.remove('on');
-    exitFullscreenSafe();
-  }
-};
-
-if (!SpeechRecognitionAPI) {
-  setStatus("Reconnaissance vocale non supportée sur ce navigateur", 'error');
-  toggleBtn.disabled = true;
-  toggleBtn.style.opacity = 0.5;
-}
+resetBtn.addEventListener("click", () => {
+  cardEl.style.display = "none";
+  debug.textContent = "";
+  status.textContent = "Appuyez sur « Écouter » puis dites le nom de la carte.";
+});
 </script>
-
 </body>
 </html>
