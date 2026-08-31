@@ -37,6 +37,11 @@ body{
 @supports not (height: 1dvh) {
   #card{max-height:78vh;}
 }
+
+:fullscreen, ::backdrop {
+  background:#000;
+}
+
 </style>
 </head>
 <body>
@@ -101,6 +106,16 @@ let rec=null;
 let listening=false;
 let armed=false;
 
+
+async function enterFullscreen(){
+  const el = document.documentElement;
+  try{
+    if (!document.fullscreenElement && el.requestFullscreen) {
+      await el.requestFullscreen({ navigationUI: "hide" });
+    }
+  }catch(e){}
+}
+
 function startListening(){
   if(!rec || listening) return;
   try{rec.start();}catch(e){}
@@ -142,6 +157,7 @@ screen.addEventListener("click",()=>{
     if(armed) setTimeout(startListening,150);
   } else {
     armed=true;
+    enterFullscreen();
     startListening();
   }
 });
