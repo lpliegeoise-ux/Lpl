@@ -9,7 +9,7 @@
 html,body{margin:0;width:100%;height:100%;background:#000;overflow:hidden}
 body{display:flex;align-items:center;justify-content:center}
 #screen{position:fixed;inset:0;background:#000;display:flex;align-items:center;justify-content:center}
-#card{display:none;max-height:82vh;max-width:90vw;width:auto;height:auto;object-fit:contain;image-rendering:auto}
+#card{display:none;width:auto;height:auto;max-width:94vw;max-height:78vh;object-fit:contain;image-rendering:auto}
 </style>
 </head>
 <body>
@@ -30,6 +30,21 @@ function showCard(code){
   if(!src)return false;
   card.src=src;
   card.style.display="block";
+  // Samsung S25 Ultra / écrans portrait : grande carte centrée, sans déformation.
+  // On utilise environ 76% de la hauteur visible, avec une limite à 94% de la largeur.
+  const vh = window.innerHeight;
+  const vw = window.innerWidth;
+  const targetH = vh * 0.76;
+  const naturalRatio = 5 / 7;
+  let targetW = targetH * naturalRatio;
+  if (targetW > vw * 0.94) {
+    targetW = vw * 0.94;
+    card.style.width = targetW + "px";
+    card.style.height = "auto";
+  } else {
+    card.style.height = targetH + "px";
+    card.style.width = "auto";
+  }
   return true;
 }
 function hideCard(){
