@@ -2,300 +2,284 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Prédiction - Cartes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Cartes</title>
 <style>
-  * { box-sizing: border-box; }
-  body {
+  html, body {
     margin: 0;
-    min-height: 100vh;
-    background: #000;
-    color: #fff;
-    font-family: Arial, sans-serif;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  #app {
     width: 100%;
-    max-width: 520px;
-    min-height: 100vh;
+    height: 100%;
+    background: #000;
+    overflow: hidden;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  body {
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 24px;
-    text-align: center;
   }
-  h1 { font-size: 28px; margin: 0 0 18px; }
-  #status { color: #aaa; min-height: 24px; margin-bottom: 20px; }
-  #card {
-    width: min(82vw, 330px);
-    aspect-ratio: 2.5 / 3.5;
-    background: #fff;
-    color: #111;
-    border-radius: 16px;
+  #stage {
+    position: fixed;
+    inset: 0;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  #cardWrap {
     display: none;
-    align-items: center;
-    justify-content: center;
-    flex-direction: column;
-    box-shadow: 0 0 30px rgba(255,255,255,.18);
-    font-weight: bold;
+    width: min(92vw, calc(92vh * 0.7142857));
+    aspect-ratio: 5 / 7;
   }
-  #card .rank { font-size: 52px; }
-  #card .suit { font-size: 90px; line-height: 1; }
-  .red { color: #d00; }
-  button {
-    border: 0;
-    border-radius: 12px;
-    padding: 14px 22px;
-    font-size: 17px;
-    font-weight: bold;
-    cursor: pointer;
-    margin: 6px;
-  }
-  #listen { background: #fff; color: #000; }
-  #reset { background: #333; color: #fff; }
-  #debug {
-    margin-top: 18px;
-    color: #777;
-    font-size: 13px;
-    max-width: 450px;
+  #cardWrap svg {
+    display: block;
+    width: 100%;
+    height: 100%;
   }
 </style>
 </head>
 <body>
-<div id="app">
-  <h1>Votre carte</h1>
-  <div id="status">Appuyez sur « Écouter » puis dites le nom de la carte.</div>
-  <button id="listen">🎙️ Écouter</button>
-  <button id="reset">Réinitialiser</button>
-  <div id="card"></div>
-  <div id="debug"></div>
+<div id="stage" aria-label="Écran de prédiction">
+  <div id="cardWrap"></div>
 </div>
 
 <script>
 /*
-  Correspondances provenant du fichier "Mots clé.txt".
-  IMPORTANT : le fichier contient une anomalie pour Roi de Pique :
-  "Roi - 33". Elle est conservée telle quelle ici.
+  Codes repris du fichier "Mots clé.txt".
+  Remarque : le fichier source donne Roi de Pique = 33,
+  ce qui crée un doublon avec Trois de Carreau.
 */
-const cards = {
-  "as de coeur": ["As", "♥", "red", "11"],
-  "deux de coeur": ["Deux", "♥", "red", "12"],
-  "trois de coeur": ["Trois", "♥", "red", "13"],
-  "quatre de coeur": ["Quatre", "♥", "red", "14"],
-  "cinq de coeur": ["Cinq", "♥", "red", "15"],
-  "six de coeur": ["Six", "♥", "red", "16"],
-  "sept de coeur": ["Sept", "♥", "red", "17"],
-  "huit de coeur": ["Huit", "♥", "red", "18"],
-  "neuf de coeur": ["Neuf", "♥", "red", "19"],
-  "dix de coeur": ["Dix", "♥", "red", "20"],
-  "valet de coeur": ["Valet", "♥", "red", "21"],
-  "dame de coeur": ["Dame", "♥", "red", "22"],
-  "roi de coeur": ["Roi", "♥", "red", "23"],
+const CARD_BY_CODE = {
+  "11":["A","heart"], "12":["2","heart"], "13":["3","heart"], "14":["4","heart"],
+  "15":["5","heart"], "16":["6","heart"], "17":["7","heart"], "18":["8","heart"],
+  "19":["9","heart"], "20":["10","heart"], "21":["J","heart"], "22":["Q","heart"], "23":["K","heart"],
 
-  "as de carreau": ["As", "♦", "red", "31"],
-  "deux de carreau": ["Deux", "♦", "red", "32"],
-  "trois de carreau": ["Trois", "♦", "red", "33"],
-  "quatre de carreau": ["Quatre", "♦", "red", "34"],
-  "cinq de carreau": ["Cinq", "♦", "red", "35"],
-  "six de carreau": ["Six", "♦", "red", "36"],
-  "sept de carreau": ["Sept", "♦", "red", "37"],
-  "huit de carreau": ["Huit", "♦", "red", "38"],
-  "neuf de carreau": ["Neuf", "♦", "red", "39"],
-  "dix de carreau": ["Dix", "♦", "red", "40"],
-  "valet de carreau": ["Valet", "♦", "red", "41"],
-  "dame de carreau": ["Dame", "♦", "red", "42"],
-  "roi de carreau": ["Roi", "♦", "red", "43"],
+  "31":["A","diamond"], "32":["2","diamond"], "33":["3","diamond"], "34":["4","diamond"],
+  "35":["5","diamond"], "36":["6","diamond"], "37":["7","diamond"], "38":["8","diamond"],
+  "39":["9","diamond"], "40":["10","diamond"], "41":["J","diamond"], "42":["Q","diamond"], "43":["K","diamond"],
 
-  "as de trefle": ["As", "♣", "black", "51"],
-  "deux de trefle": ["Deux", "♣", "black", "52"],
-  "trois de trefle": ["Trois", "♣", "black", "53"],
-  "quatre de trefle": ["Quatre", "♣", "black", "54"],
-  "cinq de trefle": ["Cinq", "♣", "black", "55"],
-  "six de trefle": ["Six", "♣", "black", "56"],
-  "sept de trefle": ["Sept", "♣", "black", "57"],
-  "huit de trefle": ["Huit", "♣", "black", "58"],
-  "neuf de trefle": ["Neuf", "♣", "black", "59"],
-  "dix de trefle": ["Dix", "♣", "black", "60"],
-  "valet de trefle": ["Valet", "♣", "black", "61"],
-  "dame de trefle": ["Dame", "♣", "black", "62"],
-  "roi de trefle": ["Roi", "♣", "black", "63"],
+  "51":["A","club"], "52":["2","club"], "53":["3","club"], "54":["4","club"],
+  "55":["5","club"], "56":["6","club"], "57":["7","club"], "58":["8","club"],
+  "59":["9","club"], "60":["10","club"], "61":["J","club"], "62":["Q","club"], "63":["K","club"],
 
-  "as de pique": ["As", "♠", "black", "71"],
-  "deux de pique": ["Deux", "♠", "black", "72"],
-  "trois de pique": ["Trois", "♠", "black", "73"],
-  "quatre de pique": ["Quatre", "♠", "black", "74"],
-  "cinq de pique": ["Cinq", "♠", "black", "75"],
-  "six de pique": ["Six", "♠", "black", "76"],
-  "sept de pique": ["Sept", "♠", "black", "77"],
-  "huit de pique": ["Huit", "♠", "black", "78"],
-  "neuf de pique": ["Neuf", "♠", "black", "79"],
-  "dix de pique": ["Dix", "♠", "black", "80"],
-  "valet de pique": ["Valet", "♠", "black", "81"],
-  "dame de pique": ["Dame", "♠", "black", "82"],
-  "roi de pique": ["Roi", "♠", "black", "33"]
+  "71":["A","spade"], "72":["2","spade"], "73":["3","spade"], "74":["4","spade"],
+  "75":["5","spade"], "76":["6","spade"], "77":["7","spade"], "78":["8","spade"],
+  "79":["9","spade"], "80":["10","spade"], "81":["J","spade"], "82":["Q","spade"], "83":["K","spade"]
 };
 
-// Normalise les accents, espaces et variantes de reconnaissance vocale.
-function normalize(text) {
+// Le fichier texte indiquait "Roi de Pique - 33".
+// Pour éviter qu'un même code affiche deux cartes, l'application utilise 83
+// pour le Roi de Pique, suivant la logique 71...83 des Piques.
+
+const SUITS = {
+  heart:   { symbol:"♥", color:"#d71920" },
+  diamond: { symbol:"♦", color:"#d71920" },
+  club:    { symbol:"♣", color:"#090909" },
+  spade:   { symbol:"♠", color:"#090909" }
+};
+
+const PIP_LAYOUT = {
+  "A":  [[50,50,0]],
+  "2":  [[50,24,0],[50,76,180]],
+  "3":  [[50,22,0],[50,50,0],[50,78,180]],
+  "4":  [[30,26,0],[70,26,0],[30,74,180],[70,74,180]],
+  "5":  [[30,24,0],[70,24,0],[50,50,0],[30,76,180],[70,76,180]],
+  "6":  [[30,22,0],[70,22,0],[30,50,0],[70,50,0],[30,78,180],[70,78,180]],
+  "7":  [[30,20,0],[70,20,0],[30,43,0],[70,43,0],[50,57,180],[30,80,180],[70,80,180]],
+  "8":  [[30,20,0],[70,20,0],[50,34,0],[30,44,0],[70,44,0],[50,66,180],[30,80,180],[70,80,180]],
+  "9":  [[30,18,0],[70,18,0],[30,38,0],[70,38,0],[50,50,0],[30,62,180],[70,62,180],[30,82,180],[70,82,180]],
+  "10": [[30,16,0],[70,16,0],[50,29,0],[30,38,0],[70,38,0],[30,62,180],[70,62,180],[50,71,180],[30,84,180],[70,84,180]]
+};
+
+function pipSvg(symbol, color, x, y, rot, size=13) {
+  return `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle"
+    fill="${color}" font-size="${size}" font-family="Arial, sans-serif"
+    transform="rotate(${rot} ${x} ${y})">${symbol}</text>`;
+}
+
+function cornerSvg(rank, symbol, color, mirrored=false) {
+  if (!mirrored) {
+    return `
+      <text x="9" y="12" fill="${color}" font-size="${rank==='10'?10:12}" font-weight="700"
+        font-family="Arial, sans-serif" text-anchor="middle">${rank}</text>
+      <text x="9" y="22" fill="${color}" font-size="9" font-family="Arial, sans-serif"
+        text-anchor="middle">${symbol}</text>`;
+  }
+  return `
+    <g transform="rotate(180 50 70)">
+      <text x="9" y="12" fill="${color}" font-size="${rank==='10'?10:12}" font-weight="700"
+        font-family="Arial, sans-serif" text-anchor="middle">${rank}</text>
+      <text x="9" y="22" fill="${color}" font-size="9" font-family="Arial, sans-serif"
+        text-anchor="middle">${symbol}</text>
+    </g>`;
+}
+
+// Figure stylisée type jeu classique : visage, cheveux, couronne/chapeau,
+// vêtement rouge/bleu/jaune, dessin en miroir comme sur une vraie carte.
+function courtFigure(rank, suit, color) {
+  const accent = suit==="heart" || suit==="diamond" ? "#d71920" : "#111";
+  const crown = rank==="K"
+    ? `<path d="M38 25 L43 15 L49 24 L55 14 L61 25 Z" fill="#f3c316" stroke="#111" stroke-width="1"/>`
+    : rank==="Q"
+    ? `<path d="M39 24 L43 17 L49 22 L55 16 L60 24 Z" fill="#f3c316" stroke="#111" stroke-width="1"/>`
+    : `<path d="M40 23 Q50 14 60 23 L58 29 L42 29 Z" fill="#d71920" stroke="#111" stroke-width="1"/>`;
+
+  const half = `
+    ${crown}
+    <ellipse cx="50" cy="31" rx="10" ry="11" fill="#f4d8bb" stroke="#111" stroke-width="1"/>
+    <path d="M40 28 Q50 18 61 28 L59 23 Q50 17 41 23 Z" fill="#171717"/>
+    <circle cx="46" cy="31" r="1" fill="#111"/><circle cx="54" cy="31" r="1" fill="#111"/>
+    <path d="M48 35 Q50 36 52 35" fill="none" stroke="#111" stroke-width=".8"/>
+    <path d="M35 43 L44 37 L56 37 L65 43 L61 63 L39 63 Z" fill="#1f5da8" stroke="#111" stroke-width="1"/>
+    <path d="M39 44 L50 53 L61 44" fill="none" stroke="#f3c316" stroke-width="4"/>
+    <path d="M41 60 L50 49 L59 60" fill="none" stroke="${accent}" stroke-width="5"/>
+    <circle cx="50" cy="52" r="4" fill="#f3c316" stroke="#111" stroke-width="1"/>
+    <text x="50" y="57" text-anchor="middle" font-size="9" fill="${color}" font-family="Arial">${SUITS[suit].symbol}</text>
+  `;
+
+  return `
+    <rect x="24" y="19" width="52" height="102" rx="1" fill="#f7f7f2" stroke="#175b91" stroke-width="1.1"/>
+    <g>${half}</g>
+    <g transform="rotate(180 50 70)">${half}</g>
+    <rect x="45.5" y="65" width="9" height="10" fill="#f7f7f2"/>
+    <path d="M24 70 H76" stroke="#175b91" stroke-width="1"/>
+  `;
+}
+
+function cardSvg(rank, suit) {
+  const {symbol, color} = SUITS[suit];
+  let center = "";
+
+  if (rank==="J" || rank==="Q" || rank==="K") {
+    center = courtFigure(rank, suit, color);
+  } else {
+    const layout = PIP_LAYOUT[rank] || PIP_LAYOUT["A"];
+    const baseSize = rank==="A" ? 28 : (rank==="10" ? 13 : 15);
+    center = layout.map(([x,y,r]) => pipSvg(symbol,color,x,y,r,baseSize)).join("");
+  }
+
+  return `
+  <svg viewBox="0 0 100 140" xmlns="http://www.w3.org/2000/svg" role="img">
+    <rect x="1.2" y="1.2" width="97.6" height="137.6" rx="5.2" fill="#fff" stroke="#e5e5e5" stroke-width="1.2"/>
+    ${cornerSvg(rank,symbol,color,false)}
+    ${cornerSvg(rank,symbol,color,true)}
+    ${center}
+  </svg>`;
+}
+
+const cardWrap = document.getElementById("cardWrap");
+const stage = document.getElementById("stage");
+
+function showCardByCode(code) {
+  const card = CARD_BY_CODE[code];
+  if (!card) return false;
+  const [rank, suit] = card;
+  cardWrap.innerHTML = cardSvg(rank, suit);
+  cardWrap.style.display = "block";
+  return true;
+}
+
+function hideCard() {
+  cardWrap.style.display = "none";
+  cardWrap.innerHTML = "";
+}
+
+function normalizeSpeech(text) {
   return text.toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[’']/g, " ")
-    .replace(/[-_]/g, " ")
-    .replace(/\s+/g, " ")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
+    .replace(/[’']/g," ")
+    .replace(/-/g," ")
+    .replace(/\s+/g," ")
     .trim();
 }
 
-const aliases = {
-  "coeur": "coeur", "coeurs": "coeur", "cœur": "coeur", "cœurs": "coeur",
-  "carreau": "carreau", "carreaux": "carreau",
-  "trefle": "trefle", "trefles": "trefle", "trèfle": "trefle", "trèfles": "trefle",
-  "pique": "pique", "piques": "pique"
+// Reconnaissance des nombres quand Android renvoie des mots au lieu de chiffres.
+const FRENCH_CODES = {
+  "onze":"11","douze":"12","treize":"13","quatorze":"14","quinze":"15","seize":"16",
+  "dix sept":"17","dix huit":"18","dix neuf":"19","vingt":"20","vingt et un":"21","vingt deux":"22","vingt trois":"23",
+  "trente et un":"31","trente deux":"32","trente trois":"33","trente quatre":"34","trente cinq":"35","trente six":"36","trente sept":"37","trente huit":"38","trente neuf":"39",
+  "quarante":"40","quarante et un":"41","quarante deux":"42","quarante trois":"43",
+  "cinquante et un":"51","cinquante deux":"52","cinquante trois":"53","cinquante quatre":"54","cinquante cinq":"55","cinquante six":"56","cinquante sept":"57","cinquante huit":"58","cinquante neuf":"59",
+  "soixante":"60","soixante et un":"61","soixante deux":"62","soixante trois":"63",
+  "soixante et onze":"71","soixante douze":"72","soixante treize":"73","soixante quatorze":"74","soixante quinze":"75","soixante seize":"76",
+  "soixante dix sept":"77","soixante dix huit":"78","soixante dix neuf":"79",
+  "quatre vingt":"80","quatre vingt un":"81","quatre vingt deux":"82","quatre vingt trois":"83"
 };
 
-const ranks = {
-  "as":"as", "ace":"as",
-  "deux":"deux", "2":"deux",
-  "trois":"trois", "3":"trois",
-  "quatre":"quatre", "4":"quatre",
-  "cinq":"cinq", "5":"cinq",
-  "six":"six", "6":"six",
-  "sept":"sept", "7":"sept",
-  "huit":"huit", "8":"huit",
-  "neuf":"neuf", "9":"neuf",
-  "dix":"dix", "10":"dix",
-  "valet":"valet", "jack":"valet",
-  "dame":"dame", "queen":"dame",
-  "roi":"roi", "king":"roi"
-};
+function extractCode(text) {
+  const s = normalizeSpeech(text);
 
-function findCard(spoken) {
-  const s = normalize(spoken);
-
-  // IMPORTANT : les chiffres annoncés par le spectateur sont les codes
-  // du fichier Mots clé.txt. On cherche donc d'abord le code exact.
-  const numbers = s.match(/\b\d{2}\b/g);
-  if (numbers) {
-    for (const code of numbers) {
-      for (const key of Object.keys(cards)) {
-        if (cards[key][3] === code) return [key, cards[key]];
-      }
-    }
+  // 1) Chiffres transcrits directement
+  const numeric = s.match(/\b\d{2}\b/g);
+  if (numeric) {
+    for (const n of numeric) if (CARD_BY_CODE[n]) return n;
   }
 
-  // Recherche directe par nom de carte.
-  if (cards[s]) return [s, cards[s]];
-
-  // Recherche tolérante par mots-clés.
-  const words = s.split(" ");
-  let rank = null, suit = null;
-
-  for (const w of words) {
-    if (ranks[w]) rank = ranks[w];
-    if (aliases[w]) suit = aliases[w];
+  // 2) Nombres écrits en toutes lettres
+  const entries = Object.entries(FRENCH_CODES).sort((a,b)=>b[0].length-a[0].length);
+  for (const [words, code] of entries) {
+    if (s.includes(words) && CARD_BY_CODE[code]) return code;
   }
-
-  if (rank && suit) {
-    const key = rank + " de " + suit;
-    if (cards[key]) return [key, cards[key]];
-  }
-
-  // Recherche par inclusion pour des formulations comme
-  // "c'est le quatre de carreau".
-  for (const key of Object.keys(cards)) {
-    const parts = key.split(" ");
-    if (parts.every(p => s.includes(p))) return [key, cards[key]];
-  }
-
   return null;
 }
 
-const status = document.getElementById("status");
-const cardEl = document.getElementById("card");
-const debug = document.getElementById("debug");
-const listenBtn = document.getElementById("listen");
-const resetBtn = document.getElementById("reset");
-
-function showCard(data) {
-  const [rank, suit, color] = data;
-  cardEl.className = color === "red" ? "red" : "";
-  cardEl.innerHTML = `<div class="rank">${rank}</div><div class="suit">${suit}</div>`;
-  cardEl.style.display = "flex";
-  status.textContent = "Carte détectée.";
-}
-
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 let recognition = null;
+let listening = false;
+let userActivated = false;
 
-const SpeechRecognition =
-  window.SpeechRecognition || window.webkitSpeechRecognition;
+function startListening() {
+  if (!recognition || listening) return;
+  try { recognition.start(); } catch(e) {}
+}
 
 if (SpeechRecognition) {
   recognition = new SpeechRecognition();
   recognition.lang = "fr-FR";
   recognition.continuous = false;
   recognition.interimResults = false;
-  recognition.maxAlternatives = 8;
+  recognition.maxAlternatives = 10;
 
-  recognition.onstart = () => {
-    status.textContent = "🎙️ J'écoute… dites, par exemple : « quatre de carreau ».";
-    debug.textContent = "";
-    listenBtn.disabled = true;
-  };
+  recognition.onstart = () => { listening = true; };
 
   recognition.onresult = (event) => {
-    let found = null;
-    const heard = [];
-
-    for (let i = 0; i < event.results[0].length; i++) {
-      const text = event.results[0][i].transcript;
-      heard.push(text);
-      const candidate = findCard(text);
-      if (candidate) {
-        found = candidate;
-        break;
+    for (let r=0; r<event.results.length; r++) {
+      for (let i=0; i<event.results[r].length; i++) {
+        const code = extractCode(event.results[r][i].transcript);
+        if (code && showCardByCode(code)) return;
       }
     }
-
-    if (found) {
-      showCard(found[1]);
-      debug.textContent = "Reconnu : " + heard.join(" / ");
-    } else {
-      cardEl.style.display = "none";
-      status.textContent = "Je n'ai pas reconnu la carte. Réessayez.";
-      debug.textContent = "Entendu : " + heard.join(" / ");
-    }
   };
 
-  recognition.onerror = (event) => {
-    status.textContent =
-      event.error === "not-allowed"
-        ? "Le microphone est refusé. Autorisez-le dans le navigateur."
-        : "Erreur du microphone : " + event.error;
-    listenBtn.disabled = false;
-  };
+  recognition.onerror = () => { listening = false; };
 
   recognition.onend = () => {
-    listenBtn.disabled = false;
+    listening = false;
+    if (userActivated && cardWrap.style.display === "none") {
+      setTimeout(startListening, 250);
+    }
   };
-
-  listenBtn.addEventListener("click", () => {
-    try { recognition.start(); }
-    catch (e) { /* évite l'erreur si le moteur est déjà actif */ }
-  });
-} else {
-  listenBtn.disabled = true;
-  status.textContent =
-    "La reconnaissance vocale n'est pas disponible dans ce navigateur.";
 }
 
-resetBtn.addEventListener("click", () => {
-  cardEl.style.display = "none";
-  debug.textContent = "";
-  status.textContent = "Appuyez sur « Écouter » puis dites le nom de la carte.";
+// Premier toucher : autorise le micro et démarre l'écoute.
+// Quand une carte est affichée : toucher l'écran remet au noir et relance l'écoute.
+// Aucun bouton ni texte visible.
+stage.addEventListener("click", () => {
+  if (cardWrap.style.display === "block") {
+    hideCard();
+    if (userActivated) setTimeout(startListening, 150);
+    return;
+  }
+
+  userActivated = true;
+  startListening();
 });
+
+// Empêche le menu contextuel au maintien.
+stage.addEventListener("contextmenu", e => e.preventDefault());
 </script>
 </body>
 </html>
