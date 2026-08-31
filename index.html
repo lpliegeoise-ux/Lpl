@@ -4,282 +4,163 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#000000">
-<title>Cartes</title>
+<title>Carte magique</title>
 <style>
-  html, body {
-    margin: 0;
-    width: 100%;
-    height: 100%;
-    background: #000;
-    overflow: hidden;
-    touch-action: manipulation;
-    user-select: none;
-    -webkit-user-select: none;
+  html,body{
+    margin:0;
+    width:100%;
+    height:100%;
+    background:#000;
+    overflow:hidden;
   }
-  body {
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  body{
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family:Arial,sans-serif;
   }
-  #stage {
-    position: fixed;
-    inset: 0;
-    background: #000;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+  #screen{
+    position:fixed;
+    inset:0;
+    background:#000;
+    display:flex;
+    align-items:center;
+    justify-content:center;
   }
-  #cardWrap {
-    display: none;
-    width: min(92vw, calc(92vh * 0.7142857));
-    aspect-ratio: 5 / 7;
+  #card{
+    display:none;
+    width:min(92vw,calc(92vh * .7142857));
+    aspect-ratio:5/7;
   }
-  #cardWrap svg {
-    display: block;
-    width: 100%;
-    height: 100%;
-  }
+  svg{width:100%;height:100%;display:block}
 </style>
 </head>
 <body>
-<div id="stage" aria-label="Écran de prédiction">
-  <div id="cardWrap"></div>
-</div>
-
+<div id="screen"><div id="card"></div></div>
 <script>
-/*
-  Codes repris du fichier "Mots clé.txt".
-  Remarque : le fichier source donne Roi de Pique = 33,
-  ce qui crée un doublon avec Trois de Carreau.
-*/
 const CARD_BY_CODE = {
-  "11":["A","heart"], "12":["2","heart"], "13":["3","heart"], "14":["4","heart"],
-  "15":["5","heart"], "16":["6","heart"], "17":["7","heart"], "18":["8","heart"],
-  "19":["9","heart"], "20":["10","heart"], "21":["J","heart"], "22":["Q","heart"], "23":["K","heart"],
-
-  "31":["A","diamond"], "32":["2","diamond"], "33":["3","diamond"], "34":["4","diamond"],
-  "35":["5","diamond"], "36":["6","diamond"], "37":["7","diamond"], "38":["8","diamond"],
-  "39":["9","diamond"], "40":["10","diamond"], "41":["J","diamond"], "42":["Q","diamond"], "43":["K","diamond"],
-
-  "51":["A","club"], "52":["2","club"], "53":["3","club"], "54":["4","club"],
-  "55":["5","club"], "56":["6","club"], "57":["7","club"], "58":["8","club"],
-  "59":["9","club"], "60":["10","club"], "61":["J","club"], "62":["Q","club"], "63":["K","club"],
-
-  "71":["A","spade"], "72":["2","spade"], "73":["3","spade"], "74":["4","spade"],
-  "75":["5","spade"], "76":["6","spade"], "77":["7","spade"], "78":["8","spade"],
-  "79":["9","spade"], "80":["10","spade"], "81":["J","spade"], "82":["Q","spade"], "83":["K","spade"]
+"11":["A","heart"],"12":["2","heart"],"13":["3","heart"],"14":["4","heart"],"15":["5","heart"],"16":["6","heart"],"17":["7","heart"],"18":["8","heart"],"19":["9","heart"],"20":["10","heart"],"21":["J","heart"],"22":["Q","heart"],"23":["K","heart"],
+"31":["A","diamond"],"32":["2","diamond"],"33":["3","diamond"],"34":["4","diamond"],"35":["5","diamond"],"36":["6","diamond"],"37":["7","diamond"],"38":["8","diamond"],"39":["9","diamond"],"40":["10","diamond"],"41":["J","diamond"],"42":["Q","diamond"],"43":["K","diamond"],
+"51":["A","club"],"52":["2","club"],"53":["3","club"],"54":["4","club"],"55":["5","club"],"56":["6","club"],"57":["7","club"],"58":["8","club"],"59":["9","club"],"60":["10","club"],"61":["J","club"],"62":["Q","club"],"63":["K","club"],
+"71":["A","spade"],"72":["2","spade"],"73":["3","spade"],"74":["4","spade"],"75":["5","spade"],"76":["6","spade"],"77":["7","spade"],"78":["8","spade"],"79":["9","spade"],"80":["10","spade"],"81":["J","spade"],"82":["Q","spade"],"83":["K","spade"]
 };
-
-// Le fichier texte indiquait "Roi de Pique - 33".
-// Pour éviter qu'un même code affiche deux cartes, l'application utilise 83
-// pour le Roi de Pique, suivant la logique 71...83 des Piques.
 
 const SUITS = {
-  heart:   { symbol:"♥", color:"#d71920" },
-  diamond: { symbol:"♦", color:"#d71920" },
-  club:    { symbol:"♣", color:"#090909" },
-  spade:   { symbol:"♠", color:"#090909" }
+ heart:{s:"♥",c:"#e21b23"},
+ diamond:{s:"♦",c:"#e21b23"},
+ club:{s:"♣",c:"#000"},
+ spade:{s:"♠",c:"#000"}
 };
 
-const PIP_LAYOUT = {
-  "A":  [[50,50,0]],
-  "2":  [[50,24,0],[50,76,180]],
-  "3":  [[50,22,0],[50,50,0],[50,78,180]],
-  "4":  [[30,26,0],[70,26,0],[30,74,180],[70,74,180]],
-  "5":  [[30,24,0],[70,24,0],[50,50,0],[30,76,180],[70,76,180]],
-  "6":  [[30,22,0],[70,22,0],[30,50,0],[70,50,0],[30,78,180],[70,78,180]],
-  "7":  [[30,20,0],[70,20,0],[30,43,0],[70,43,0],[50,57,180],[30,80,180],[70,80,180]],
-  "8":  [[30,20,0],[70,20,0],[50,34,0],[30,44,0],[70,44,0],[50,66,180],[30,80,180],[70,80,180]],
-  "9":  [[30,18,0],[70,18,0],[30,38,0],[70,38,0],[50,50,0],[30,62,180],[70,62,180],[30,82,180],[70,82,180]],
-  "10": [[30,16,0],[70,16,0],[50,29,0],[30,38,0],[70,38,0],[30,62,180],[70,62,180],[50,71,180],[30,84,180],[70,84,180]]
+const LAYOUT = {
+"A":[[50,50,0]],
+"2":[[50,25,0],[50,75,180]],
+"3":[[50,22,0],[50,50,0],[50,78,180]],
+"4":[[31,27,0],[69,27,0],[31,73,180],[69,73,180]],
+"5":[[31,24,0],[69,24,0],[50,50,0],[31,76,180],[69,76,180]],
+"6":[[31,21,0],[69,21,0],[31,50,0],[69,50,0],[31,79,180],[69,79,180]],
+"7":[[31,19,0],[69,19,0],[50,34,0],[31,47,0],[69,47,0],[31,81,180],[69,81,180]],
+"8":[[31,18,0],[69,18,0],[50,33,0],[31,45,0],[69,45,0],[50,67,180],[31,82,180],[69,82,180]],
+"9":[[31,17,0],[69,17,0],[31,37,0],[69,37,0],[50,50,0],[31,63,180],[69,63,180],[31,83,180],[69,83,180]],
+"10":[[31,15,0],[69,15,0],[50,28,0],[31,36,0],[69,36,0],[31,64,180],[69,64,180],[50,72,180],[31,85,180],[69,85,180]]
 };
 
-function pipSvg(symbol, color, x, y, rot, size=13) {
-  return `<text x="${x}" y="${y}" text-anchor="middle" dominant-baseline="middle"
-    fill="${color}" font-size="${size}" font-family="Arial, sans-serif"
-    transform="rotate(${rot} ${x} ${y})">${symbol}</text>`;
+function esc(t){return t.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+function corner(rank,sym,col,flip=false){
+ const g = `
+ <text x="9.5" y="13.5" fill="${col}" font-size="${rank==="10"?10.7:12.6}" font-weight="700" font-family="Arial" text-anchor="middle">${esc(rank)}</text>
+ <text x="9.5" y="23.5" fill="${col}" font-size="9.8" font-family="Arial" text-anchor="middle">${sym}</text>`;
+ return flip?`<g transform="rotate(180 50 70)">${g}</g>`:g;
 }
-
-function cornerSvg(rank, symbol, color, mirrored=false) {
-  if (!mirrored) {
-    return `
-      <text x="9" y="12" fill="${color}" font-size="${rank==='10'?10:12}" font-weight="700"
-        font-family="Arial, sans-serif" text-anchor="middle">${rank}</text>
-      <text x="9" y="22" fill="${color}" font-size="9" font-family="Arial, sans-serif"
-        text-anchor="middle">${symbol}</text>`;
-  }
-  return `
-    <g transform="rotate(180 50 70)">
-      <text x="9" y="12" fill="${color}" font-size="${rank==='10'?10:12}" font-weight="700"
-        font-family="Arial, sans-serif" text-anchor="middle">${rank}</text>
-      <text x="9" y="22" fill="${color}" font-size="9" font-family="Arial, sans-serif"
-        text-anchor="middle">${symbol}</text>
-    </g>`;
+function pips(rank,sym,col){
+ let size = rank==="A"?30:(rank==="10"?13.5:15.2);
+ return LAYOUT[rank].map(([x,y,r]) =>
+ `<text x="${x}" y="${y}" fill="${col}" font-size="${size}" font-family="Arial" text-anchor="middle" dominant-baseline="middle" transform="rotate(${r} ${x} ${y})">${sym}</text>`).join("");
 }
+function court(rank,suit){
+ const red = suit==="heart"||suit==="diamond";
+ const suitSym=SUITS[suit].s;
+ const suitCol=SUITS[suit].c;
+ const label = rank==="J"?"J":rank==="Q"?"Q":"K";
+ const crown = rank==="K"
+ ? `<path d="M39 24 L42 15 L48 22 L54 14 L60 23 L58 28 L41 28 Z" fill="#f6cf24" stroke="#111" stroke-width=".9"/>`
+ : rank==="Q"
+ ? `<path d="M40 24 L43 17 L49 22 L55 16 L60 24 L58 28 L42 28 Z" fill="#f6cf24" stroke="#111" stroke-width=".9"/>`
+ : `<path d="M41 23 Q50 15 59 23 L58 28 L42 28 Z" fill="#d61f2c" stroke="#111" stroke-width=".9"/>`;
 
-// Figure stylisée type jeu classique : visage, cheveux, couronne/chapeau,
-// vêtement rouge/bleu/jaune, dessin en miroir comme sur une vraie carte.
-function courtFigure(rank, suit, color) {
-  const accent = suit==="heart" || suit==="diamond" ? "#d71920" : "#111";
-  const crown = rank==="K"
-    ? `<path d="M38 25 L43 15 L49 24 L55 14 L61 25 Z" fill="#f3c316" stroke="#111" stroke-width="1"/>`
-    : rank==="Q"
-    ? `<path d="M39 24 L43 17 L49 22 L55 16 L60 24 Z" fill="#f3c316" stroke="#111" stroke-width="1"/>`
-    : `<path d="M40 23 Q50 14 60 23 L58 29 L42 29 Z" fill="#d71920" stroke="#111" stroke-width="1"/>`;
+ const faceTop = `
+ ${crown}
+ <ellipse cx="50" cy="33" rx="9" ry="10.5" fill="#f2d1a8" stroke="#111" stroke-width=".9"/>
+ <path d="M41 30 Q50 20 59 30" fill="none" stroke="#111" stroke-width="2"/>
+ <circle cx="46.5" cy="33" r=".9"/><circle cx="53.5" cy="33" r=".9"/>
+ <path d="M47 37 Q50 39 53 37" fill="none" stroke="#111" stroke-width=".7"/>
+ <path d="M36 45 L44 39 L56 39 L64 45 L61 63 L39 63 Z" fill="#205fa7" stroke="#111" stroke-width="1"/>
+ <path d="M39 45 L50 55 L61 45" fill="none" stroke="#f6cf24" stroke-width="4"/>
+ <path d="M41 60 L50 49 L59 60" fill="none" stroke="#d61f2c" stroke-width="5"/>
+ <path d="M36 51 L42 46 M64 51 L58 46" stroke="#111" stroke-width="1.2"/>
+ <circle cx="50" cy="53" r="4.6" fill="#f6cf24" stroke="#111" stroke-width="1"/>
+ <text x="50" y="57" text-anchor="middle" font-size="9" fill="${suitCol}" font-family="Arial">${suitSym}</text>`;
 
-  const half = `
-    ${crown}
-    <ellipse cx="50" cy="31" rx="10" ry="11" fill="#f4d8bb" stroke="#111" stroke-width="1"/>
-    <path d="M40 28 Q50 18 61 28 L59 23 Q50 17 41 23 Z" fill="#171717"/>
-    <circle cx="46" cy="31" r="1" fill="#111"/><circle cx="54" cy="31" r="1" fill="#111"/>
-    <path d="M48 35 Q50 36 52 35" fill="none" stroke="#111" stroke-width=".8"/>
-    <path d="M35 43 L44 37 L56 37 L65 43 L61 63 L39 63 Z" fill="#1f5da8" stroke="#111" stroke-width="1"/>
-    <path d="M39 44 L50 53 L61 44" fill="none" stroke="#f3c316" stroke-width="4"/>
-    <path d="M41 60 L50 49 L59 60" fill="none" stroke="${accent}" stroke-width="5"/>
-    <circle cx="50" cy="52" r="4" fill="#f3c316" stroke="#111" stroke-width="1"/>
-    <text x="50" y="57" text-anchor="middle" font-size="9" fill="${color}" font-family="Arial">${SUITS[suit].symbol}</text>
-  `;
+ const extra = rank==="K"
+ ? `<rect x="61" y="28" width="2.4" height="35" fill="#777"/><path d="M62 27 l4 7 h-8 z" fill="#777"/>`
+ : rank==="Q"
+ ? `<path d="M36 60 q6-8 12-4 q-5 8-12 4" fill="#d61f2c" stroke="#111" stroke-width=".7"/>`
+ : `<path d="M37 58 l-5 -10 l3 -2 l6 9" fill="none" stroke="#777" stroke-width="2"/>`;
 
-  return `
-    <rect x="24" y="19" width="52" height="102" rx="1" fill="#f7f7f2" stroke="#175b91" stroke-width="1.1"/>
-    <g>${half}</g>
-    <g transform="rotate(180 50 70)">${half}</g>
-    <rect x="45.5" y="65" width="9" height="10" fill="#f7f7f2"/>
-    <path d="M24 70 H76" stroke="#175b91" stroke-width="1"/>
-  `;
+ return `
+ <rect x="23" y="18" width="54" height="104" fill="#fdfdf8" stroke="#1f5f93" stroke-width="1.2"/>
+ ${faceTop}${extra}
+ <g transform="rotate(180 50 70)">${faceTop}${extra}</g>
+ <rect x="23" y="69.2" width="54" height="1.6" fill="#1f5f93"/>
+ `;
 }
-
-function cardSvg(rank, suit) {
-  const {symbol, color} = SUITS[suit];
-  let center = "";
-
-  if (rank==="J" || rank==="Q" || rank==="K") {
-    center = courtFigure(rank, suit, color);
-  } else {
-    const layout = PIP_LAYOUT[rank] || PIP_LAYOUT["A"];
-    const baseSize = rank==="A" ? 28 : (rank==="10" ? 13 : 15);
-    center = layout.map(([x,y,r]) => pipSvg(symbol,color,x,y,r,baseSize)).join("");
-  }
-
-  return `
-  <svg viewBox="0 0 100 140" xmlns="http://www.w3.org/2000/svg" role="img">
-    <rect x="1.2" y="1.2" width="97.6" height="137.6" rx="5.2" fill="#fff" stroke="#e5e5e5" stroke-width="1.2"/>
-    ${cornerSvg(rank,symbol,color,false)}
-    ${cornerSvg(rank,symbol,color,true)}
-    ${center}
-  </svg>`;
+function render(rank,suit){
+ const {s,c}=SUITS[suit];
+ const center = ["J","Q","K"].includes(rank)?court(rank,suit):pips(rank,s,c);
+ return `<svg viewBox="0 0 100 140" xmlns="http://www.w3.org/2000/svg">
+ <rect x="1.1" y="1.1" width="97.8" height="137.8" rx="5.1" fill="#fff" stroke="#ddd" stroke-width="1.3"/>
+ ${corner(rank,s,c,false)}${corner(rank,s,c,true)}${center}
+ </svg>`;
 }
-
-const cardWrap = document.getElementById("cardWrap");
-const stage = document.getElementById("stage");
-
-function showCardByCode(code) {
-  const card = CARD_BY_CODE[code];
-  if (!card) return false;
-  const [rank, suit] = card;
-  cardWrap.innerHTML = cardSvg(rank, suit);
-  cardWrap.style.display = "block";
-  return true;
+const card=document.getElementById("card"),screen=document.getElementById("screen");
+function show(code){
+ const d=CARD_BY_CODE[code]; if(!d)return false;
+ card.innerHTML=render(d[0],d[1]); card.style.display="block"; return true;
 }
-
-function hideCard() {
-  cardWrap.style.display = "none";
-  cardWrap.innerHTML = "";
-}
-
-function normalizeSpeech(text) {
-  return text.toLowerCase()
-    .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
-    .replace(/[’']/g," ")
-    .replace(/-/g," ")
-    .replace(/\s+/g," ")
-    .trim();
-}
-
-// Reconnaissance des nombres quand Android renvoie des mots au lieu de chiffres.
-const FRENCH_CODES = {
-  "onze":"11","douze":"12","treize":"13","quatorze":"14","quinze":"15","seize":"16",
-  "dix sept":"17","dix huit":"18","dix neuf":"19","vingt":"20","vingt et un":"21","vingt deux":"22","vingt trois":"23",
-  "trente et un":"31","trente deux":"32","trente trois":"33","trente quatre":"34","trente cinq":"35","trente six":"36","trente sept":"37","trente huit":"38","trente neuf":"39",
-  "quarante":"40","quarante et un":"41","quarante deux":"42","quarante trois":"43",
-  "cinquante et un":"51","cinquante deux":"52","cinquante trois":"53","cinquante quatre":"54","cinquante cinq":"55","cinquante six":"56","cinquante sept":"57","cinquante huit":"58","cinquante neuf":"59",
-  "soixante":"60","soixante et un":"61","soixante deux":"62","soixante trois":"63",
-  "soixante et onze":"71","soixante douze":"72","soixante treize":"73","soixante quatorze":"74","soixante quinze":"75","soixante seize":"76",
-  "soixante dix sept":"77","soixante dix huit":"78","soixante dix neuf":"79",
-  "quatre vingt":"80","quatre vingt un":"81","quatre vingt deux":"82","quatre vingt trois":"83"
+function hide(){card.style.display="none";card.innerHTML=""}
+const WORDS={
+"onze":"11","douze":"12","treize":"13","quatorze":"14","quinze":"15","seize":"16","dix sept":"17","dix huit":"18","dix neuf":"19","vingt":"20","vingt et un":"21","vingt deux":"22","vingt trois":"23",
+"trente et un":"31","trente deux":"32","trente trois":"33","trente quatre":"34","trente cinq":"35","trente six":"36","trente sept":"37","trente huit":"38","trente neuf":"39","quarante":"40","quarante et un":"41","quarante deux":"42","quarante trois":"43",
+"cinquante et un":"51","cinquante deux":"52","cinquante trois":"53","cinquante quatre":"54","cinquante cinq":"55","cinquante six":"56","cinquante sept":"57","cinquante huit":"58","cinquante neuf":"59","soixante":"60","soixante et un":"61","soixante deux":"62","soixante trois":"63",
+"soixante et onze":"71","soixante douze":"72","soixante treize":"73","soixante quatorze":"74","soixante quinze":"75","soixante seize":"76","soixante dix sept":"77","soixante dix huit":"78","soixante dix neuf":"79","quatre vingt":"80","quatre vingt un":"81","quatre vingt deux":"82","quatre vingt trois":"83"
 };
-
-function extractCode(text) {
-  const s = normalizeSpeech(text);
-
-  // 1) Chiffres transcrits directement
-  const numeric = s.match(/\b\d{2}\b/g);
-  if (numeric) {
-    for (const n of numeric) if (CARD_BY_CODE[n]) return n;
-  }
-
-  // 2) Nombres écrits en toutes lettres
-  const entries = Object.entries(FRENCH_CODES).sort((a,b)=>b[0].length-a[0].length);
-  for (const [words, code] of entries) {
-    if (s.includes(words) && CARD_BY_CODE[code]) return code;
-  }
-  return null;
+function norm(t){return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/-/g," ").replace(/\s+/g," ").trim()}
+function codeFrom(t){
+ const s=norm(t),m=s.match(/\b\d{2}\b/g);
+ if(m)for(const n of m)if(CARD_BY_CODE[n])return n;
+ const arr=Object.entries(WORDS).sort((a,b)=>b[0].length-a[0].length);
+ for(const [w,c] of arr)if(s.includes(w)&&CARD_BY_CODE[c])return c;
+ return null;
 }
-
-const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-let recognition = null;
-let listening = false;
-let userActivated = false;
-
-function startListening() {
-  if (!recognition || listening) return;
-  try { recognition.start(); } catch(e) {}
-}
-
-if (SpeechRecognition) {
-  recognition = new SpeechRecognition();
-  recognition.lang = "fr-FR";
-  recognition.continuous = false;
-  recognition.interimResults = false;
-  recognition.maxAlternatives = 10;
-
-  recognition.onstart = () => { listening = true; };
-
-  recognition.onresult = (event) => {
-    for (let r=0; r<event.results.length; r++) {
-      for (let i=0; i<event.results[r].length; i++) {
-        const code = extractCode(event.results[r][i].transcript);
-        if (code && showCardByCode(code)) return;
-      }
-    }
-  };
-
-  recognition.onerror = () => { listening = false; };
-
-  recognition.onend = () => {
-    listening = false;
-    if (userActivated && cardWrap.style.display === "none") {
-      setTimeout(startListening, 250);
-    }
-  };
-}
-
-// Premier toucher : autorise le micro et démarre l'écoute.
-// Quand une carte est affichée : toucher l'écran remet au noir et relance l'écoute.
-// Aucun bouton ni texte visible.
-stage.addEventListener("click", () => {
-  if (cardWrap.style.display === "block") {
-    hideCard();
-    if (userActivated) setTimeout(startListening, 150);
-    return;
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,listening=false,armed=false;
+function start(){if(!rec||listening)return;try{rec.start()}catch(e){}}
+if(SR){
+ rec=new SR();rec.lang="fr-FR";rec.continuous=false;rec.interimResults=false;rec.maxAlternatives=10;
+ rec.onstart=()=>listening=true;
+ rec.onresult=e=>{
+  for(let r=0;r<e.results.length;r++)for(let i=0;i<e.results[r].length;i++){
+   const c=codeFrom(e.results[r][i].transcript); if(c&&show(c))return;
   }
-
-  userActivated = true;
-  startListening();
+ };
+ rec.onerror=()=>listening=false;
+ rec.onend=()=>{listening=false;if(armed&&card.style.display==="none")setTimeout(start,250)};
+}
+screen.addEventListener("click",()=>{
+ if(card.style.display==="block"){hide();if(armed)setTimeout(start,150);return}
+ armed=true;start();
 });
-
-// Empêche le menu contextuel au maintien.
-stage.addEventListener("contextmenu", e => e.preventDefault());
+screen.addEventListener("contextmenu",e=>e.preventDefault());
 </script>
 </body>
 </html>
