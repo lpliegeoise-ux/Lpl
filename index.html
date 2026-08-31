@@ -16,13 +16,17 @@
     --black: #1a1a1a;
   }
   * { box-sizing: border-box; }
-  body {
+  html, body {
     margin: 0;
+    background: #000;
+  }
+  body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-    background: var(--bg);
     color: var(--text);
     min-height: 100vh;
+    background: var(--bg);
   }
+  html:fullscreen, body:fullscreen, :fullscreen { background: #000; }
   .app { max-width: 640px; margin: 0 auto; padding: 20px 16px 60px; }
   h1 {
     font-size: 1.4rem;
@@ -446,6 +450,21 @@ function initRecognition() {
   };
 }
 
+// --- Plein écran natif (masque la barre d'adresse) ---
+function requestFullscreenSafe() {
+  const el = document.documentElement;
+  const req = el.requestFullscreen || el.webkitRequestFullscreen || el.webkitRequestFullScreen;
+  if (req) {
+    try { req.call(el).catch(() => {}); } catch (e) { /* ignore */ }
+  }
+}
+function exitFullscreenSafe() {
+  const exit = document.exitFullscreen || document.webkitExitFullscreen || document.webkitCancelFullScreen;
+  if (exit && (document.fullscreenElement || document.webkitFullscreenElement)) {
+    try { exit.call(document).catch(() => {}); } catch (e) { /* ignore */ }
+  }
+}
+
 toggleBtn.onclick = () => {
   if (!SpeechRecognitionAPI) {
     setStatus("Reconnaissance vocale non supportée sur ce navigateur", 'error');
@@ -457,6 +476,7 @@ toggleBtn.onclick = () => {
     listening = true;
     toggleBtn.textContent = "■ Arrêter l'écoute";
     toggleBtn.classList.add('on');
+    requestFullscreenSafe();
     try {
       recognition.start();
       setStatus("Écoute en cours…", 'listening');
@@ -478,6 +498,7 @@ toggleBtn.onclick = () => {
     setStatus("Écoute arrêtée");
     toggleBtn.textContent = "▶ Démarrer l'écoute";
     toggleBtn.classList.remove('on');
+    exitFullscreenSafe();
   }
 };
 
